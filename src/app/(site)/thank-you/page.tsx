@@ -9,8 +9,8 @@ import { site } from "@/lib/site";
 import styles from "./thank-you.module.css";
 
 /**
- * Confirmation page shown after a successful GoHighLevel enquiry submission.
- * The GHL form is configured to redirect here on submit. Kept out of search
+ * Confirmation page shown after a successful enquiry submission. The
+ * enquiry form (components/ContactForm.tsx) sends visitors here on success. Kept out of search
  * (noindex) and out of the sitemap since it isn't a destination in its own
  * right.
  */

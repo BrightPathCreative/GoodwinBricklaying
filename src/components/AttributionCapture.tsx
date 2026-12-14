@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { captureAttribution } from "@/lib/attribution";
+import { captureAttribution, captureLandingPage } from "@/lib/attribution";
 
 /**
  * Saves gclid/UTM tags from the landing URL on first page load, so the
@@ -11,6 +11,7 @@ import { captureAttribution } from "@/lib/attribution";
 export function AttributionCapture() {
   useEffect(() => {
     captureAttribution();
+    captureLandingPage();
   }, []);
 
   return null;

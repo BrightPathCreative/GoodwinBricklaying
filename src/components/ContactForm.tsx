@@ -1,53 +1,207 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Script from "next/script";
-import { withAttribution } from "@/lib/attribution";
+import { useRouter } from "next/navigation";
+import { captureAttribution, captureLandingPage } from "@/lib/attribution";
+import { HONEYPOT_FIELD, PROJECT_TYPES } from "@/lib/enquiry";
+import { site } from "@/lib/site";
 import styles from "./ContactForm.module.css";
 
-const GHL_FORM_ID = "225OACBfUcQBAHbYOg1N";
-const GHL_FORM_HEIGHT = 592;
-const GHL_FORM_SRC = `https://links.brightpathcreative.com.au/widget/form/${GHL_FORM_ID}`;
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
-/** GoHighLevel enquiry form embedded via BrightPath CRM. */
+/**
+ * The website enquiry form. Posts to /api/enquiry, which filters spam and
+ * forwards real enquiries to GoHighLevel. On success the visitor goes to
+ * /thank-you, where the GA4 lead event and Google Ads conversion fire.
+ */
 export function ContactForm() {
-  const iframeId = `inline-${GHL_FORM_ID}`;
-  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const router = useRouter();
+  const startedAt = useRef(0);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<{ field?: string; message: string } | null>(null);
 
-  // Pass the visit's gclid/UTM tags into the form's hidden fields. Only
-  // touches the iframe when there are tags to add, so most visitors get the
-  // form exactly as before; form_embed.js finds the iframe by id, so swapping
-  // its src doesn't affect the resize or the /thank-you redirect.
   useEffect(() => {
-    const iframe = iframeRef.current;
-    const src = withAttribution(GHL_FORM_SRC);
-    if (iframe && src !== GHL_FORM_SRC) iframe.src = src;
+    startedAt.current = Date.now();
   }, []);
 
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (sending) return;
+    setSending(true);
+    setError(null);
+
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    const payload = {
+      ...values,
+      ...captureAttribution(),
+      landing_page_url: captureLandingPage(),
+      page_url: window.location.href.slice(0, 500),
+      started_at: startedAt.current,
+    };
+
+    try {
+      const res = await fetch("/api/enquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        field?: string;
+        error?: string;
+      };
+      if (res.ok && data.ok) {
+        router.push("/thank-you");
+        return;
+      }
+      setError({
+        field: data.field,
+        message: data.error ?? "Something went wrong. Please try again.",
+      });
+    } catch {
+      setError({ message: "We couldn't send your enquiry. Please check your connection and try again." });
+    }
+    setSending(false);
+  }
+
+  const invalid = (field: string) => (error?.field === field ? true : undefined);
+
   return (
-    <div className={styles.embed} style={{ minHeight: GHL_FORM_HEIGHT }}>
-      <iframe
-        ref={iframeRef}
-        src={GHL_FORM_SRC}
-        className={styles.iframe}
-        id={iframeId}
-        data-layout="{'id':'INLINE'}"
-        data-trigger-type="alwaysShow"
-        data-trigger-value=""
-        data-activation-type="alwaysActivated"
-        data-activation-value=""
-        data-deactivation-type="neverDeactivate"
-        data-deactivation-value=""
-        data-form-name="Enquiry Form"
-        data-height={String(GHL_FORM_HEIGHT)}
-        data-layout-iframe-id={iframeId}
-        data-form-id={GHL_FORM_ID}
-        title="Enquiry Form"
-      />
-      <Script
-        src="https://links.brightpathcreative.com.au/js/form_embed.js"
-        strategy="afterInteractive"
-      />
+    <div className={styles.embed}>
+      <form className={styles.form} onSubmit={onSubmit} noValidate={false}>
+        <div className={styles.row}>
+          <label className={styles.field}>
+            <span className={styles.label}>First name *</span>
+            <input
+              name="first_name"
+              type="text"
+              autoComplete="given-name"
+              required
+              maxLength={60}
+              aria-invalid={invalid("first_name")}
+              className={styles.input}
+            />
+          </label>
+          <label className={styles.field}>
+            <span className={styles.label}>Last name</span>
+            <input
+              name="last_name"
+              type="text"
+              autoComplete="family-name"
+              maxLength={60}
+              className={styles.input}
+            />
+          </label>
+        </div>
+
+        <div className={styles.row}>
+          <label className={styles.field}>
+            <span className={styles.label}>Phone *</span>
+            <input
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              required
+              maxLength={20}
+              placeholder="0412 345 678"
+              aria-invalid={invalid("phone")}
+              className={styles.input}
+            />
+          </label>
+          <label className={styles.field}>
+            <span className={styles.label}>Email</span>
+            <input
+              name="email"
+              type="email"
+              autoComplete="email"
+              maxLength={120}
+              aria-invalid={invalid("email")}
+              className={styles.input}
+            />
+          </label>
+        </div>
+
+        <div className={styles.row}>
+          <label className={styles.field}>
+            <span className={styles.label}>Suburb</span>
+            <input
+              name="suburb"
+              type="text"
+              autoComplete="address-level2"
+              maxLength={80}
+              className={styles.input}
+            />
+          </label>
+          <label className={styles.field}>
+            <span className={styles.label}>Project type *</span>
+            <select
+              name="project_type"
+              required
+              defaultValue=""
+              aria-invalid={invalid("project_type")}
+              className={styles.input}
+            >
+              <option value="" disabled>
+                Choose one
+              </option>
+              {PROJECT_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {type}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <label className={styles.field}>
+          <span className={styles.label}>Tell us about your project *</span>
+          <textarea
+            name="message"
+            required
+            minLength={10}
+            maxLength={3000}
+            rows={5}
+            aria-invalid={invalid("message")}
+            className={`${styles.input} ${styles.textarea}`}
+          />
+        </label>
+
+        {/* Decoy field for bots. Hidden from people and screen readers. */}
+        <div className={styles.trap} aria-hidden="true">
+          <label>
+            Company website
+            <input name={HONEYPOT_FIELD} type="text" tabIndex={-1} autoComplete="off" />
+          </label>
+        </div>
+
+        {TURNSTILE_SITE_KEY ? (
+          <>
+            <div
+              className="cf-turnstile"
+              data-sitekey={TURNSTILE_SITE_KEY}
+              data-appearance="interaction-only"
+            />
+            <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" />
+          </>
+        ) : null}
+
+        {error ? (
+          <p className={styles.error} role="alert">
+            {error.message}{" "}
+            {!error.field ? (
+              <>
+                Or call <a href={site.phoneHref}>{site.phoneDisplay}</a>.
+              </>
+            ) : null}
+          </p>
+        ) : null}
+
+        <button type="submit" className={`btn btn--dark ${styles.submit}`} disabled={sending}>
+          {sending ? "Sending..." : "Send Enquiry"}
+        </button>
+      </form>
     </div>
   );
 }
