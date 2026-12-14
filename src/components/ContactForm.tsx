@@ -84,12 +84,14 @@ export function ContactForm() {
             />
           </label>
           <label className={styles.field}>
-            <span className={styles.label}>Last name</span>
+            <span className={styles.label}>Last name *</span>
             <input
               name="last_name"
               type="text"
               autoComplete="family-name"
+              required
               maxLength={60}
+              aria-invalid={invalid("last_name")}
               className={styles.input}
             />
           </label>
@@ -105,17 +107,17 @@ export function ContactForm() {
               autoComplete="tel"
               required
               maxLength={20}
-              placeholder="0412 345 678"
               aria-invalid={invalid("phone")}
               className={styles.input}
             />
           </label>
           <label className={styles.field}>
-            <span className={styles.label}>Email</span>
+            <span className={styles.label}>Email *</span>
             <input
               name="email"
               type="email"
               autoComplete="email"
+              required
               maxLength={120}
               aria-invalid={invalid("email")}
               className={styles.input}
@@ -125,12 +127,14 @@ export function ContactForm() {
 
         <div className={styles.row}>
           <label className={styles.field}>
-            <span className={styles.label}>Suburb</span>
+            <span className={styles.label}>Suburb *</span>
             <input
               name="suburb"
               type="text"
               autoComplete="address-level2"
+              required
               maxLength={80}
+              aria-invalid={invalid("suburb")}
               className={styles.input}
             />
           </label>

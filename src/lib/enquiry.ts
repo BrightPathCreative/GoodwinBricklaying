@@ -177,7 +177,10 @@ export function screenEnquiry(
   if (!firstName) {
     return { outcome: "invalid", field: "first_name", message: "Please enter your first name." };
   }
-  if (!NAME_RE.test(firstName) || (lastName && !NAME_RE.test(lastName))) {
+  if (!lastName) {
+    return { outcome: "invalid", field: "last_name", message: "Please enter your last name." };
+  }
+  if (!NAME_RE.test(firstName) || !NAME_RE.test(lastName)) {
     return { outcome: "invalid", field: "first_name", message: "Please enter your name using letters only." };
   }
   const phone = normaliseAuPhone(phoneRaw);
@@ -189,11 +192,14 @@ export function screenEnquiry(
     return {
       outcome: "invalid",
       field: "phone",
-      message: "Please enter an Australian phone number, e.g. 0412 345 678.",
+      message: "Please enter an Australian phone number.",
     };
   }
-  if (email && !EMAIL_RE.test(email)) {
-    return { outcome: "invalid", field: "email", message: "Please check your email address." };
+  if (!email || !EMAIL_RE.test(email)) {
+    return { outcome: "invalid", field: "email", message: "Please enter a valid email address." };
+  }
+  if (!suburb) {
+    return { outcome: "invalid", field: "suburb", message: "Please enter your suburb." };
   }
   if (!(PROJECT_TYPES as readonly string[]).includes(projectType)) {
     return { outcome: "invalid", field: "project_type", message: "Please choose a project type." };
