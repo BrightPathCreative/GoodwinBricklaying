@@ -71,10 +71,16 @@ export default function ProjectsPage() {
                     {project.details ? ` ${project.details}` : null}
                   </p>
                   <div className={siteStyles.inlineLinks}>
-                    <Link href={project.serviceHref} className={siteStyles.arrowLink}>
-                      More on {project.serviceLabel}{" "}
-                      <span aria-hidden="true">&rarr;</span>
-                    </Link>
+                    {project.cta ? (
+                      <Link href={project.cta.href} className="btn btn--dark">
+                        {project.cta.label}
+                      </Link>
+                    ) : (
+                      <Link href={project.serviceHref} className={siteStyles.arrowLink}>
+                        More on {project.serviceLabel}{" "}
+                        <span aria-hidden="true">&rarr;</span>
+                      </Link>
+                    )}
                   </div>
                 </div>
               </Reveal>

@@ -22,6 +22,8 @@ export type FeaturedProject = {
   serviceHref: string;
   /** Short service name for the "More on ..." link. */
   serviceLabel: string;
+  /** Optional button, shown in place of the "More on ..." link. */
+  cta?: { label: string; href: string };
   /**
    * TODO: ASK SARA: facts still missing for this project. Not shown on the
    * page; once answered, add them to `details` and delete this field.
@@ -58,6 +60,10 @@ export const featuredProjects: ReadonlyArray<FeaturedProject> = [
       "The finished wall was unveiled to the Fitzroy community, preserving the last surviving feature of Uxbridge House.",
     serviceHref: "/services/heritage",
     serviceLabel: "heritage restoration",
+    cta: {
+      label: "See the full story",
+      href: "/services/heritage#heritage-cairo",
+    },
     location: "Fitzroy",
     category: "Heritage & Restoration",
     blurb:
@@ -70,6 +76,7 @@ export const featuredProjects: ReadonlyArray<FeaturedProject> = [
     title: "Highett Gasworks Chimney",
     serviceHref: "/services/chimneys",
     serviceLabel: "chimney restoration",
+    cta: { label: "See our chimney work", href: "/services/chimneys" },
     askSara:
       "the condition of the chimney before work started, and the outcome for the client",
     location: "Highett",
